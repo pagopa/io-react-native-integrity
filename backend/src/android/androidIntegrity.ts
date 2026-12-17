@@ -14,6 +14,12 @@ import {
   type AttestationPolicy,
   type VerifiedOs,
 } from './attestationPolicy';
+import {
+  checkRkpConsistency,
+  isRkpChain,
+  readProvisioningInfo,
+  type ProvisioningInfo,
+} from './rkpProvisioning';
 
 /**
  * Simplified type definition for the Certificate Revocation List (CRL) object.
@@ -191,18 +197,78 @@ export const verifyAttestation = async (
   validateRevokation(x509Chain, await (options.getCrl ?? fetchGoogleCrl)());
   // 6.
   const { leaf, attestKey } = findAttestationRecords(x509Chain);
+  // Consistency between the attestation records and the provenance of the chain (RKP)
+  const provenance = readProvenance(x509Chain);
+  const inconsistency = checkRkpConsistency({
+    attestationVersions: [leaf, ...(attestKey ? [attestKey] : [])].map(
+      ({ record }) => record.attestationVersion
+    ),
+    provisioningInfo: provenance.provisioningInfo,
+    rkp: provenance.rkp,
+    verifiedBootState: leaf.record.rootOfTrust?.verifiedBootState ?? -1,
+  });
+  if (inconsistency) {
+    throw new AttestationPolicyError(inconsistency.reason);
+  }
   // 7.
   const os = evaluateAttestationPolicy(leaf.record, options);
   if (attestKey) {
     evaluateAttestKey(leaf.record, attestKey.record);
   }
   verifyAttestKeyPinning(attestKey, os, options);
+  warnNotApprovedBuild(provenance, os, leaf.record);
   return {
     os,
     publicKey: leaf.certificate.publicKey,
     record: leaf.record,
     attestKeyPublicKey: attestKey?.certificate.publicKey,
   };
+};
+
+/**
+ * Reads the provenance of the chain: whether it has been issued by the Remote Key Provisioning servers
+ * and their provisioning information extension. A malformed extension is ignored, as the certificate
+ * is signed by Google and a new format must not reject the genuine devices.
+ * @param x509Chain - The chain of X.509 certificates.
+ * @returns the provenance of the chain.
+ */
+const readProvenance = (
+  x509Chain: readonly X509Certificate[]
+): { provisioningInfo?: ProvisioningInfo; rkp: boolean } => {
+  let provisioningInfo: ProvisioningInfo | undefined;
+  try {
+    provisioningInfo = readProvisioningInfo(x509Chain);
+  } catch (e) {
+    console.warn(`[key attestation] invalid provisioning information: ${e}`);
+  }
+  return { provisioningInfo, rkp: isRkpChain(x509Chain, provisioningInfo) };
+};
+
+/**
+ * Logs a verified (green) OS whose build has not been approved by the Remote Key Provisioning servers:
+ * it is not a certified stock build, so it is either a custom OS signed with a key of its own
+ * (e.g. /e/OS) or a forged attestation. It doesn't reject the attestation, to assess the check without
+ * rejecting stock builds that the RKP servers haven't approved yet.
+ * @param provenance - The provenance of the chain.
+ * @param os - The {@link VerifiedOs}.
+ * @param record - The attestation record of the attested key.
+ */
+const warnNotApprovedBuild = (
+  provenance: { provisioningInfo?: ProvisioningInfo; rkp: boolean },
+  os: VerifiedOs,
+  record: AttestationRecord
+) => {
+  const buildStatus = provenance.provisioningInfo?.buildStatus;
+  if (
+    provenance.rkp &&
+    os === 'stock' &&
+    buildStatus !== undefined &&
+    buildStatus !== 'APPROVED'
+  ) {
+    console.warn(
+      `[key attestation] verified OS with a build ${buildStatus} by the RKP servers (manufacturer ${provenance.provisioningInfo?.manufacturer ?? 'unknown'}, verified boot key ${record.rootOfTrust?.verifiedBootKey})`
+    );
+  }
 };
 
 /**

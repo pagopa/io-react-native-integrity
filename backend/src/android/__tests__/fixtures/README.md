@@ -16,3 +16,9 @@
   running GrapheneOS 2025110600 (`0_cert_0.der` attested key, `0_cert_1.der` app attest key, `0_cert_2.der`-`0_cert_4.der`
   remotely provisioned intermediates) and the Google root which signs it (`1_google_root_3.der`), copied from
   https://github.com/GrapheneOS/Auditor/tree/main/samples/5, Copyright © 2018-2025 GrapheneOS, MIT license.
+- `fairphone-fp6-eos-tee-ec-rkp.pem`, `google-komodo-sb-ec-rkp-approved.pem`, `motorola-g71-tee-rsa-factory.pem` and
+  `xiaomi-raphael-evolutionx-km41-rkp-forged.pem` are real registration chains exported by the ITW Att Auditor test app:
+  a Fairphone 6 running /e/OS 4.5.1 (TEE, RKP, build `NOT_APPROVED`), a Pixel 9 Pro XL running the stock OS (StrongBox, RKP,
+  build `APPROVED`), a moto g71 5G running the stock OS (TEE, factory provisioned key) and a Xiaomi Mi 9T Pro running
+  Evolution X, whose Keymaster 4.1 record, locked and verified, is signed by a key issued by RKP to a Xiaomi device recorded
+  as `orange`: an attestation forged in software.
