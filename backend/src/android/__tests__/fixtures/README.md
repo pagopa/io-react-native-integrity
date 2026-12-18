@@ -29,3 +29,7 @@
   on 2026-12-16 at https://gitlab.iode.tech/ota/ota/-/tree/master/signing: the list of the verified boot keys of the
   relockable iodéOS devices, its minisign signature and the minisign key which signs the iodéOS builds (key id
   2AFE61744C9B190C, signed with the OpenPGP key of dev@iode.tech). Do not reformat these files.
+- `google-shiba-iodeos-sb-rkp-register.pem` and `google-shiba-iodeos-sb-rkp-assert.pem` are the real registration and assertion
+  chains exported by ITW Att Auditor on a Pixel 8 running iodéOS with a locked bootloader (StrongBox, RKP, app attest key).
+  `google-bluejay-iodeos-sb-factory-expired-root.pem` is the registration chain of a Pixel 6a running iodéOS (StrongBox, factory
+  provisioned key, old Google RSA root certificate).
