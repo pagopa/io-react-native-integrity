@@ -4,7 +4,10 @@ import dotenv from 'dotenv';
 import verifyAttestation from './verifyAttestation';
 import bodyParser from 'body-parser';
 import verifyAssertion from './verifyAssertion';
-import androidRouter, { getGrapheneOsAllowlist } from './android/androidRouter';
+import androidRouter, {
+  getGrapheneOsAllowlist,
+  getIodeOsAllowlist,
+} from './android/androidRouter';
 
 dotenv.config();
 const app = express();
@@ -138,9 +141,10 @@ app.listen(port, () => {
     console.warn('[server] ANDROID_BUNDLE_IDENTIFIER is not set in .env');
   if (!process.env.ANDROID_SIGNATURE_DIGESTS)
     console.warn(
-      '[server] ANDROID_SIGNATURE_DIGESTS is not set in .env, devices running GrapheneOS and the hardware key attestation fallback will be rejected'
+      '[server] ANDROID_SIGNATURE_DIGESTS is not set in .env, devices running GrapheneOS or iodéOS and the hardware key attestation fallback will be rejected'
     );
   getGrapheneOsAllowlist().startAutoRefresh();
+  getIodeOsAllowlist().startAutoRefresh();
   if (!BUNDLE_IDENTIFIER)
     console.warn('[server] BUNDLE_IDENTIFIER is not set in .env');
   if (!TEAM_IDENTIFIER)

@@ -9,6 +9,7 @@ import {
   type RegisteredDevice,
 } from './androidIntegrity';
 import { GrapheneOsAllowlist } from './grapheneosAllowlist';
+import { IodeOsAllowlist } from './iodeosAllowlist';
 import { ANDROID_BUNDLE_IDENTIFIER, GOOGLE_APPLICATION_CREDENTIALS } from '..';
 
 const router: Router = express.Router();
@@ -37,10 +38,26 @@ export const getGrapheneOsAllowlist = () => {
   return grapheneOsAllowlist;
 };
 
+let iodeOsAllowlist: IodeOsAllowlist | undefined;
+
+/**
+ * Gets the iodéOS allowlist, creating it on the first call so that the .env file has been loaded.
+ * IODEOS_MINISIGN_PUBLIC_KEY optionally overrides the pinned iodé minisign public key,
+ * e.g. after a key rotation. IODEOS_ALLOWLIST_CACHE_FILE is optional.
+ * @returns the {@link IodeOsAllowlist}.
+ */
+export const getIodeOsAllowlist = () => {
+  iodeOsAllowlist ??= new IodeOsAllowlist({
+    publicKey: process.env.IODEOS_MINISIGN_PUBLIC_KEY || undefined,
+    cacheFile: process.env.IODEOS_ALLOWLIST_CACHE_FILE || undefined,
+  });
+  return iodeOsAllowlist;
+};
+
 /**
  * Builds the options shared by the attestation and the assertion verification from the environment.
  * ANDROID_SIGNATURE_DIGESTS is a comma separated list of the SHA-256 digests of the app signing certificates,
- * which is required to accept devices running GrapheneOS.
+ * which is required to accept devices running GrapheneOS or iodéOS.
  */
 const getVerificationOptions = (): AssertionVerificationOptions => ({
   packageNames: [ANDROID_BUNDLE_IDENTIFIER],
@@ -49,6 +66,7 @@ const getVerificationOptions = (): AssertionVerificationOptions => ({
     .map((digest) => digest.trim().replace(/:/g, ''))
     .filter((digest) => digest.length > 0),
   trustedSelfSignedBootKeys: getGrapheneOsAllowlist().getKeys(),
+  iodeOsBootKeys: getIodeOsAllowlist().getKeys(),
   verifyPlayIntegrity: GOOGLE_APPLICATION_CREDENTIALS
     ? async (integrityToken, requestHash) => {
         const googleCredentials = JSON.parse(GOOGLE_APPLICATION_CREDENTIALS);

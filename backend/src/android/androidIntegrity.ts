@@ -309,7 +309,7 @@ const verifyAttestKeyPinning = (
       throw new AttestationPolicyError('Attest key challenge mismatch');
     }
   } else if (
-    os === 'grapheneos' &&
+    os !== 'stock' &&
     (options.requireAttestKeyForSelfSigned ?? true)
   ) {
     throw new AttestationPolicyError(

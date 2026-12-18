@@ -35,14 +35,20 @@ export type AttestationPolicy = {
    * i.e. the GrapheneOS verified boot key fingerprints.
    */
   trustedSelfSignedBootKeys: ReadonlySet<string>;
+  /**
+   * The allowed verified boot keys (hex, case insensitive) of iodéOS, from the list signed by iodé.
+   * None by default.
+   */
+  iodeOsBootKeys?: ReadonlySet<string>;
 };
 
 /**
  * The operating system which has been verified:
  * - stock: the OS signed by the device manufacturer (verified boot state `Verified`);
- * - grapheneos: GrapheneOS (verified boot state `SelfSigned` with an allowed verified boot key).
+ * - grapheneos: GrapheneOS (verified boot state `SelfSigned` with an allowed verified boot key);
+ * - iodeos: iodéOS (verified boot state `SelfSigned` with a verified boot key of the list signed by iodé).
  */
-export type VerifiedOs = 'stock' | 'grapheneos';
+export type VerifiedOs = 'stock' | 'grapheneos' | 'iodeos';
 
 /**
  * Error thrown when an attestation record doesn't satisfy the {@link AttestationPolicy}.
@@ -61,7 +67,7 @@ const normalizeHex = (value: string) => value.toLowerCase();
  * This is the 7th step of the key attestation verification, which compares the attestation extension data
  * with the expected values, and it follows the GrapheneOS attestation compatibility guide:
  * the verified boot state must be either `Verified` or `SelfSigned` and, in the latter case,
- * the verified boot key must be one of the allowed ones. No patch level is enforced.
+ * the verified boot key must be one of the allowed ones (GrapheneOS or iodéOS). No patch level is enforced.
  * {@link https://developer.android.com/privacy-and-security/security-key-attestation#verifying}
  * {@link https://grapheneos.org/articles/attestation-compatibility-guide}
  * @param record - The parsed {@link AttestationRecord}.
@@ -147,15 +153,20 @@ export const evaluateAttestationPolicy = (
         );
       }
       if (
-        !policy.trustedSelfSignedBootKeys.has(
+        policy.trustedSelfSignedBootKeys.has(
           normalizeHex(rootOfTrust.verifiedBootKey)
         )
       ) {
-        throw new AttestationPolicyError(
-          `Verified boot key is not allowed: ${rootOfTrust.verifiedBootKey}`
-        );
+        return 'grapheneos';
       }
-      return 'grapheneos';
+      if (
+        policy.iodeOsBootKeys?.has(normalizeHex(rootOfTrust.verifiedBootKey))
+      ) {
+        return 'iodeos';
+      }
+      throw new AttestationPolicyError(
+        `Verified boot key is not allowed: ${rootOfTrust.verifiedBootKey}`
+      );
     default:
       throw new AttestationPolicyError(
         `Verified boot state is not verified or self-signed: ${rootOfTrust.verifiedBootState}`

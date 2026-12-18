@@ -25,3 +25,7 @@
 - `google-oriole-iodeos-sb-factory-expired-root.pem` is the real registration chain exported by ITW Att Auditor on a Pixel 6
   running iodéOS (StrongBox, factory provisioned key), which ends with the old Google RSA root certificate (serial
   e8fa196314d2fa18, expired on 2026-05-24).
+- `iodeos-attestation.json`, `iodeos-attestation.json.minisig` and `iodeos-minisign.pub` are the real files published by iodé
+  on 2026-12-16 at https://gitlab.iode.tech/ota/ota/-/tree/master/signing: the list of the verified boot keys of the
+  relockable iodéOS devices, its minisign signature and the minisign key which signs the iodéOS builds (key id
+  2AFE61744C9B190C, signed with the OpenPGP key of dev@iode.tech). Do not reformat these files.
