@@ -359,7 +359,7 @@ describe('verifyAttestation', () => {
       [
         'expired intermediate certificates',
         { now: new Date('2026-10-24T00:00:00Z') },
-        /Certificates expired/,
+        /Intermediate certificates expired/,
       ],
     ];
 

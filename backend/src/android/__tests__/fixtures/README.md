@@ -22,3 +22,6 @@
   build `APPROVED`), a moto g71 5G running the stock OS (TEE, factory provisioned key) and a Xiaomi Mi 9T Pro running
   Evolution X, whose Keymaster 4.1 record, locked and verified, is signed by a key issued by RKP to a Xiaomi device recorded
   as `orange`: an attestation forged in software.
+- `google-oriole-iodeos-sb-factory-expired-root.pem` is the real registration chain exported by ITW Att Auditor on a Pixel 6
+  running iodéOS (StrongBox, factory provisioned key), which ends with the old Google RSA root certificate (serial
+  e8fa196314d2fa18, expired on 2026-05-24).

@@ -483,9 +483,21 @@ const assertSameDeviceState = (
 };
 
 /**
+ * Whether a certificate is valid at the given time.
+ */
+const isValidAt = (certificate: X509Certificate, now: Date) =>
+  new Date(certificate.validFrom) <= now &&
+  now <= new Date(certificate.validTo);
+
+/**
  * 3.
  * Obtain a reference to the X.509 certificate chain parsing and validation library that is most appropriate for your toolset.
  * Verify that the root public certificate is trustworthy and that each certificate signs the next certificate in the chain.
+ * The validity dates are enforced for the intermediate certificates only, as done by the Wallet Provider:
+ * - the root is trusted by its public key, so the old Google RSA root certificate still sent by many devices,
+ *   expired on 2026-05-24 but with the same key of the current RSA root certificates, is accepted;
+ * - the dates of the leaf come from the device clock or are fixed by KeyMint.
+ * Both are logged when they are outside their validity.
  * @param x509Chain - The chain of {@link X509Certificate} certificates.
  * @param rootPublicKeys - The trusted root public keys.
  * @param now - The current time.
@@ -498,11 +510,23 @@ const validateIssuance = (
 ) => {
   if (x509Chain.length === 0) throw new Error('No certificates provided');
 
-  // Check dates
-  const datesValid = x509Chain.every(
-    (c) => new Date(c.validFrom) < now && now < new Date(c.validTo)
-  );
-  if (!datesValid) throw new Error('Certificates expired');
+  // Check the dates of the intermediate certificates
+  if (!x509Chain.slice(1, -1).every((c) => isValidAt(c, now))) {
+    throw new Error('Intermediate certificates expired or not yet valid');
+  }
+  const leaf = x509Chain[0];
+  const root =
+    x509Chain.length > 1 ? x509Chain[x509Chain.length - 1] : undefined;
+  if (leaf && !isValidAt(leaf, now)) {
+    console.warn(
+      `[key attestation] attested key certificate not valid at ${now.toISOString()} (${leaf.validFrom} - ${leaf.validTo}), accepted`
+    );
+  }
+  if (root && !isValidAt(root, now)) {
+    console.warn(
+      `[key attestation] root certificate not valid at ${now.toISOString()} (${root.validFrom} - ${root.validTo}), accepted as it is trusted by its public key`
+    );
+  }
 
   // Check that each certificate, except for the last, is issued by the subsequent one.
   // X509Certificate.checkIssued is not used as it applies the OpenSSL web PKI checks, which reject valid
